@@ -1,0 +1,96 @@
+name: CI
+on:
+  push: {branches: [main]}
+  pull_request:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+permissions: {contents: read}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: {POSTGRES_PASSWORD: pg}
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -e ".[test,ops]"
+      - name: Unit and integration tests (real Postgres)
+        run: pytest -q
+        env: {TEST_DATABASE_URL: "postgresql://postgres:pg@localhost:5432/postgres"}
+      - name: Lint CloudFormation
+        run: cfn-lint ops/cloudformation/service.yml
+      - name: Check Prometheus alert rules
+        run: docker run --rm -v "$PWD/ops/prometheus:/p" --entrypoint promtool prom/prometheus:v3.5.0 check rules /p/alerts.yml
+      - name: Docker image builds
+        run: docker build -t shelfspace:ci .
+
+  stability:
+    # Separate from unit tests: run the real server against Postgres under steady load, then check the money.
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: {POSTGRES_PASSWORD: pg}
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:pg@localhost:5432/postgres
+      RATE_LIMIT_RPS: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -e ".[test]"
+      - name: Schema and seed
+        run: |
+          python - <<'PY'
+          import os, pathlib, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as c:
+              c.execute(pathlib.Path("db/schema.sql").read_text())
+          PY
+          python -m shelfspace.seed
+      - name: In-process auction benchmark
+        run: |
+          python loadtest/bench_auction.py --n 20000 | tee bench-42.json
+          python loadtest/bench_auction.py --campaigns 2000 --n 5000 | tee bench-2000.json
+      - name: Start the service
+        run: |
+          CLICK_TOKEN_SECRET=$(python -c 'import secrets; print(secrets.token_hex(24))') \
+            nohup uvicorn shelfspace.app:create_app --factory --port 8000 --no-access-log > server.log 2>&1 &
+          for i in $(seq 1 30); do curl -fs localhost:8000/readyz && break; sleep 1; done
+      - name: Steady load for 60 s, then check spend against Postgres
+        run: python loadtest/run.py --base http://127.0.0.1:8000 --users 40 --procs 2 --seconds 60 --db "$DATABASE_URL" --max-p99-ms 250 --out stability.json
+      - name: Save metrics
+        if: always()
+        run: curl -s localhost:8000/metrics > metrics.txt || true
+      - name: Graceful shutdown flushes everything
+        run: |
+          kill -TERM $(pgrep -f "uvicorn shelfspace") && sleep 5
+          python - <<'PY'
+          import json, os, psycopg
+          r = json.load(open("stability.json"))
+          with psycopg.connect(os.environ["DATABASE_URL"]) as c:
+              n = c.execute("SELECT count(*) FROM events").fetchone()[0]
+          assert n == r["db"]["events_accepted"], (n, r["db"])
+          print("events in Postgres after shutdown:", n)
+          PY
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stability
+          path: |
+            stability.json
+            bench-42.json
+            bench-2000.json
+            server.log
+            metrics.txt

@@ -1,0 +1,22 @@
+# Render Blueprint for the live demo. The database is Neon (DATABASE_URL is set in the dashboard, not here).
+services:
+  - type: web
+    name: shelfspace
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install .
+    startCommand: uvicorn shelfspace.app:create_app --factory --host 0.0.0.0 --port $PORT --no-access-log --timeout-graceful-shutdown 20
+    healthCheckPath: /readyz
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DATABASE_URL
+        sync: false
+      - key: CLICK_TOKEN_SECRET
+        generateValue: true
+      - key: RATE_LIMIT_RPS
+        value: "10"
+      - key: RATE_LIMIT_BURST
+        value: "30"

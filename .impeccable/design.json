@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T19:00:00Z",
+  "title": "Design System: shelfspace",
+  "extensions": {
+    "colorMeta": {
+      "ground": { "role": "neutral", "displayName": "Newsprint" },
+      "sheet": { "role": "neutral", "displayName": "Dummy Sheet" },
+      "ink": { "role": "primary", "displayName": "Ink" },
+      "pencil": { "role": "secondary", "displayName": "Non-photo Blue" },
+      "grease": { "role": "state", "displayName": "Grease Pencil" }
+    },
+    "shadows": [{ "name": "sheet", "value": "0 1px 2px rgba(27,26,23,.06), 0 8px 24px -12px rgba(27,26,23,.18)" }],
+    "motion": [{ "name": "stamp", "value": "520ms cubic-bezier(0.16,1,0.3,1)", "purpose": "The charge stamp lands once per click." }],
+    "breakpoints": [{ "name": "notes-below", "value": "1000px" }, { "name": "phone", "value": "640px" }]
+  },
+  "components": [
+    {
+      "name": "Sold block",
+      "kind": "card",
+      "refersTo": "sold-block",
+      "description": "A sponsored slot drawn as sold space on the dummy: boxed, crossed in blue pencil, labelled with slot, advertiser and rate.",
+      "html": "<article class=\"ds-block\"><svg viewBox=\"0 0 100 100\" preserveAspectRatio=\"none\"><line x1=\"0\" y1=\"0\" x2=\"100\" y2=\"100\"/><line x1=\"100\" y1=\"0\" x2=\"0\" y2=\"100\"/></svg><p class=\"s\">SPONSORED · SLOT 1 <span>sold to Morning Dock</span></p><h3>Morning Dock whole bean coffee</h3><p class=\"r\">Pays 41¢ a click · bid $1.20</p></article>",
+      "css": ".ds-block{position:relative;border:2px solid #1b1a17;background:#f7f7f3;padding:16px 18px;min-height:150px;isolation:isolate;font-family:'Libre Franklin',sans-serif}.ds-block svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}.ds-block line{stroke:#9cc3d9;stroke-width:1.2;vector-effect:non-scaling-stroke}.ds-block .s{font-size:.82rem;font-weight:700;letter-spacing:.04em;color:#275f80;margin:0}.ds-block .s span{color:#47443d;letter-spacing:0;font-weight:600}.ds-block h3{font-size:1.35rem;font-weight:800;margin:6px 0;background:#f7f7f3;display:inline-block}.ds-block .r{font-family:'DM Mono',monospace;color:#275f80;font-size:.88rem;margin:0;background:#f7f7f3;display:inline-block}"
+    },
+    {
+      "name": "Charge stamp",
+      "kind": "status",
+      "refersTo": "stamp",
+      "description": "The result of a click: charged (grease red), not charged (ink), duplicate (dashed pencil).",
+      "html": "<span class=\"ds-stamp\">Charged <b>41¢</b></span>",
+      "css": ".ds-stamp{display:inline-block;border:2px solid #b3261e;color:#b3261e;background:#f7f7f3;font:700 .82rem/1 'Libre Franklin',sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:6px 9px 5px;transform:rotate(-3deg)}.ds-stamp b{font-family:'DM Mono',monospace;font-weight:400;letter-spacing:0}"
+    }
+  ]
+}

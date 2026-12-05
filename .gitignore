@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.env*
+!.env.example
+*.egg-info/
+.impeccable/review/
+.impeccable/shots/
+demo/
+loadtest/results-local/

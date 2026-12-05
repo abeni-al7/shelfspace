@@ -1,0 +1,23 @@
+[project]
+name = "shelfspace"
+version = "0.1.0"
+description = "Sponsored placements for ecommerce search: second-price auction, budget pacing, signed click tokens, write-behind ledger."
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "psycopg[binary,pool]>=3.2",
+  "prometheus-client>=0.20",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "pytest-asyncio>=0.24", "httpx>=0.27"]
+ops = ["cfn-lint>=1.0"]
+
+[tool.setuptools]
+packages = ["shelfspace"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

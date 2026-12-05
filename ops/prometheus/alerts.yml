@@ -1,0 +1,62 @@
+# Alert rules for shelfspace. Checked in CI with `promtool check rules`.
+groups:
+  - name: shelfspace
+    rules:
+      - alert: AuctionSlow
+        # The auction runs in memory; if p99 passes 25 ms something is wrong (CPU starved, GC, huge catalog).
+        expr: histogram_quantile(0.99, sum by (le) (rate(shelfspace_auction_seconds_bucket[5m]))) > 0.025
+        for: 10m
+        labels: {severity: page}
+        annotations:
+          summary: "Auction p99 above 25 ms for 10 minutes"
+          runbook: "Check CPU throttling and campaign count; scale out (needs the shared budget store, see README)."
+
+      - alert: EventsNotReachingPostgres
+        # Spend lives in memory until it is flushed. Old unflushed events = money at risk on a crash.
+        expr: max(shelfspace_oldest_unflushed_event_seconds) > 60
+        for: 2m
+        labels: {severity: page}
+        annotations:
+          summary: "Events waiting more than 60 s to be written"
+          runbook: "Check Postgres health and shelfspace_flush_errors_total; the service retries with backoff."
+
+      - alert: EventQueueBackpressure
+        expr: sum(rate(shelfspace_events_total{result="backpressure"}[5m])) > 0
+        for: 1m
+        labels: {severity: page}
+        annotations:
+          summary: "Event queue full; impressions and clicks are being refused (503)"
+
+      - alert: FlushErrors
+        expr: sum(rate(shelfspace_flush_errors_total[5m])) > 0
+        for: 5m
+        labels: {severity: ticket}
+        annotations:
+          summary: "Batches are failing to write and are being retried"
+
+      - alert: CampaignCacheStale
+        expr: max(shelfspace_campaign_cache_age_seconds) > 60
+        for: 5m
+        labels: {severity: ticket}
+        annotations:
+          summary: "Campaigns not reloaded for over a minute; budget or bid changes are not live"
+
+      - alert: InvalidTokensSpike
+        # Many forged or expired click tokens: click fraud attempt or a broken client release.
+        expr: |
+          sum(rate(shelfspace_events_total{result="invalid"}[10m]))
+            / clamp_min(sum(rate(shelfspace_events_total[10m])), 1) > 0.05
+        for: 10m
+        labels: {severity: ticket}
+        annotations:
+          summary: "More than 5% of events carry an invalid placement token"
+
+      - alert: FillRateDropped
+        # Share of auctions that sold no slot. A sudden rise usually means budgets ran out early (pacing bug).
+        expr: |
+          sum(rate(shelfspace_auctions_total{filled="0"}[30m])) / clamp_min(sum(rate(shelfspace_auctions_total[30m])), 1e-9)
+            > 1.5 * (sum(rate(shelfspace_auctions_total{filled="0"}[1d] offset 1d)) / clamp_min(sum(rate(shelfspace_auctions_total[1d] offset 1d)), 1e-9))
+        for: 30m
+        labels: {severity: ticket}
+        annotations:
+          summary: "Unfilled auctions 50% above the same time yesterday"

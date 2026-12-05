@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>shelfspace: sponsored placements for ecommerce search</title>
+  <meta name="description" content="A sponsored-placements service: second-price auction on cost per click, even budget pacing, signed click tokens and a write-behind spend ledger. Try a search, click an ad, watch the money move.">
+  <link rel="preload" href="/fonts/libre-franklin-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='3' width='26' height='26' fill='%23f7f7f3' stroke='%231b1a17' stroke-width='2'/%3E%3Cpath d='M3 3 29 29M29 3 3 29' stroke='%232f6f93' stroke-width='2'/%3E%3C/svg%3E">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#sheet">Skip to results</a>
+
+  <header class="folio">
+    <div class="folio-top">
+      <h1 class="mast">shelfspace</h1>
+      <nav class="folio-nav" aria-label="Project">
+        <a href="/api/docs">API docs</a>
+        <a href="/metrics">Metrics</a>
+        <a href="https://github.com/abeni-al7/shelfspace">Source</a>
+      </nav>
+    </div>
+    <p class="folio-line">
+      Sponsored placements for ecommerce search
+      <span class="sep" aria-hidden="true"></span>
+      <span id="day">today</span> (UTC), <span id="elapsed" class="fig">0%</span> of the day gone
+      <span class="sep" aria-hidden="true"></span>
+      reserve price <span class="fig">5¢</span> a click
+    </p>
+  </header>
+
+  <form class="slug" id="search" role="search" autocomplete="off">
+    <label class="slug-label" for="q">Search the store</label>
+    <div class="slug-row">
+      <input id="q" name="q" type="search" maxlength="80" value="coffee" spellcheck="false">
+      <label class="visually-hidden" for="category">Category</label>
+      <select id="category" name="category">
+        <option value="">All categories</option>
+      </select>
+      <button type="submit" class="btn btn-ink">Make up the page</button>
+    </div>
+    <p class="picks" aria-label="Try">
+      Try:
+      <button type="button" class="pick" data-q="running shoes">running shoes</button>
+      <button type="button" class="pick" data-q="headphones">headphones</button>
+      <button type="button" class="pick" data-q="dog food">dog food</button>
+      <button type="button" class="pick" data-q="lip balm">lip balm</button>
+      <button type="button" class="pick" data-q="kettle">kettle</button>
+    </p>
+  </form>
+
+  <main class="layout">
+    <section class="sheet" id="sheet" aria-labelledby="sheet-title" aria-busy="false">
+      <div class="grid-rules" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="sheet-head">
+        <h2 id="sheet-title">Page for <q id="sheet-query">coffee</q></h2>
+        <p class="sheet-meta" id="sheet-meta" aria-live="polite"></p>
+      </div>
+      <div class="sold" id="sold" aria-label="Sponsored slots"></div>
+      <ol class="editorial" id="organic" aria-label="Search results"></ol>
+      <p class="sheet-error" id="sheet-error" role="alert" hidden></p>
+    </section>
+
+    <aside class="notes" aria-labelledby="notes-title">
+      <h2 id="notes-title">Makeup notes</h2>
+      <p class="notes-lede">Why each slot was sold, and what the advertiser pays if a shopper clicks.</p>
+      <div id="why"></div>
+      <h3>Campaigns that did not get a slot</h3>
+      <dl class="reasons" id="reasons"></dl>
+      <h3>How the price is set</h3>
+      <p class="notes-body">
+        Score = bid × expected click rate × relevance. Highest score wins slot 1. A winner pays the
+        lowest price that still keeps it above the campaign below it, plus one cent, and never more than
+        its bid. Advertisers pay only for clicks.
+      </p>
+      <p class="notes-body">
+        A campaign that spends faster than the clock (say 75% of its budget by midday) skips some
+        auctions, so its budget lasts all day.
+      </p>
+    </aside>
+  </main>
+
+  <section class="ratebook" aria-labelledby="ratebook-title">
+    <div class="ratebook-head">
+      <h2 id="ratebook-title">Rate book: today's advertisers</h2>
+      <p class="ratebook-lede">Spend is exact, in cents, from the service's ledger. The tick marks where spend should be at this hour if it is spread evenly over the day.</p>
+    </div>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Advertisers, scrollable">
+      <table class="ledger">
+        <thead>
+          <tr>
+            <th scope="col">Advertiser</th>
+            <th scope="col">Product</th>
+            <th scope="col" class="num">Bid</th>
+            <th scope="col" class="spend-col">Spent of daily budget</th>
+            <th scope="col" class="num">Shown</th>
+            <th scope="col" class="num">Clicks</th>
+            <th scope="col" class="num">Expected CTR</th>
+            <th scope="col" class="num">Enters auctions</th>
+          </tr>
+        </thead>
+        <tbody id="ledger"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="colophon">
+    <p>All products, brands and advertisers are made up. Spend resets at midnight UTC.</p>
+    <p>Built by Abenezer Alebachew Endalew. FastAPI, PostgreSQL (Neon), Render.</p>
+  </footer>
+
+  <template id="tpl-sold">
+    <article class="block">
+      <svg class="cross" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">
+        <line x1="0" y1="0" x2="100" y2="100"></line><line x1="100" y1="0" x2="0" y2="100"></line>
+      </svg>
+      <p class="block-slug"><span class="slot"></span> <span class="sold-to"></span></p>
+      <h3 class="block-title"></h3>
+      <p class="block-price"></p>
+      <p class="block-rate"></p>
+      <div class="block-actions">
+        <button type="button" class="btn btn-ink act-click">Click this ad</button>
+        <button type="button" class="btn btn-line act-again" hidden>Send the same click again</button>
+      </div>
+      <p class="block-result" aria-live="polite"></p>
+    </article>
+  </template>
+</body>
+</html>
