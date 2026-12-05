@@ -11,6 +11,7 @@ import asyncio
 import logging
 import os
 import random
+import secrets
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -44,6 +45,11 @@ class Settings:
     def __init__(self) -> None:
         self.database_url = os.environ["DATABASE_URL"]
         secret = os.environ.get("CLICK_TOKEN_SECRET", "")
+        if not secret:
+            # Single-instance demo: a random per-process key. Tokens issued before a restart stop working,
+            # which is safe (a click is refused, never mis-charged). Several instances must share one key.
+            secret = secrets.token_hex(32)
+            log.warning("CLICK_TOKEN_SECRET not set; using a random key for this process")
         if len(secret) < 32:
             raise RuntimeError("CLICK_TOKEN_SECRET must be at least 32 characters")
         self.secret = secret.encode()

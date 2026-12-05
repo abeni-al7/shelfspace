@@ -14,7 +14,7 @@ services:
         value: 3.12.8
       - key: DATABASE_URL
         sync: false
-      - key: CLICK_TOKEN_SECRET
+      - key: CLICK_TOKEN_SECRET  # optional for one instance; required (shared) for several
         generateValue: true
       - key: RATE_LIMIT_RPS
         value: "10"
