@@ -50,8 +50,16 @@ def test_higher_ctr_can_beat_higher_bid_and_pays_less_than_its_bid():
     assert w.price_cents == expected < 50
 
 
+def test_relevance_is_the_share_of_query_words_covered():
+    full = camp("full", 50, kws=("trail running shoes",))
+    half = camp("half", 70, kws=("recovery sandals", "running"))
+    out = run_auction([half, full], {}, "running shoes", None, 2, NOON)
+    assert [w.campaign.id for w in out.winners] == ["full", "half"]  # 50 * 1.0 beats 70 * 0.5
+    assert [w.relevance for w in out.winners] == [1.0, 0.5]
+
+
 def test_category_match_counts_less_than_keyword_match():
-    kw = camp("kw", 50)
+    kw = camp("kw", 50, kws=("trail shoes",))
     cat = camp("cat", 70, kws=("espresso",))
     out = run_auction([kw, cat], {}, "trail shoes", "running", 1, NOON)
     assert out.winners[0].campaign.id == "kw"  # 50 * 1.0 beats 70 * 0.6

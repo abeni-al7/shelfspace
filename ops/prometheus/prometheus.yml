@@ -4,4 +4,4 @@ rule_files: [alerts.yml]
 scrape_configs:
   - job_name: shelfspace
     scheme: https
-    static_configs: [{targets: ["shelfspace.onrender.com"]}]
+    static_configs: [{targets: ["shelfspace-wss5.onrender.com"]}]

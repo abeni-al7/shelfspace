@@ -4,15 +4,17 @@ A small sponsored-placements service for ecommerce search. A shopper searches a 
 organic results plus up to two **sponsored slots** chosen by a second-price auction on cost per click, with even
 budget pacing, signed click tokens and a write-behind spend ledger in PostgreSQL.
 
-**Live demo:** https://shelfspace.onrender.com (free Render instance: the first request after a quiet period can
+**Live demo:** https://shelfspace-wss5.onrender.com (free Render instance: the first request after a quiet period can
 take about a minute while it wakes up). Search, click an ad, then send the same click again and watch the ledger.
 
 All products, brands and advertisers are made up.
 
 ## What happens on one search
 
-1. **Candidates.** An inverted index (keyword word → campaigns, category → campaigns) returns only the campaigns
-   that can match. Keyword match counts 1.0, category-only match 0.6.
+1. **Candidates and relevance.** An inverted index (keyword word → campaigns, category → campaigns) returns only
+   the campaigns that can match. Relevance is the share of the shopper's words the campaign's keywords cover:
+   for "running shoes", a "trail running shoes" campaign gets 1.0 and a "recovery sandals, running" campaign 0.5.
+   A category-only match gets 0.6.
 2. **Budget and pacing.** A campaign with less than the 5¢ reserve left sits out. A campaign that has spent faster
    than the clock (for example 75% of its budget by midday) enters only some auctions, with a probability that
    falls the further ahead it is, so its budget lasts the whole UTC day.

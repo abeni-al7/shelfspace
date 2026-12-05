@@ -169,7 +169,7 @@ function renderNotes(x) {
     const row = (k, v, cls) => dl.append(el("dt", null, k), el("dd", cls || null, v));
     row("Bid", cents(w.bid_cents));
     row("Expected click rate", pct(w.pctr, 2));
-    row("Relevance", w.relevance === 1 ? "1.0 keyword" : `${w.relevance} category`);
+    row("Relevance", w.match === "category" ? "0.60 category only" : `${w.relevance.toFixed(2)} of the words`);
     row("Score", w.score.toFixed(3), "total");
     row("Next score below", w.next_score ? w.next_score.toFixed(3) : "none");
     row("Pays a click", cents(w.price_cents), "pays");

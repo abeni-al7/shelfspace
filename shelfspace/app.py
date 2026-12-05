@@ -25,7 +25,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field
 
 from . import metrics as m
-from .auction import RESERVE_CPC_CENTS, Campaign, CampaignIndex, Delivery, day_fraction, estimated_ctr, pace_probability, run_auction
+from .auction import RESERVE_CPC_CENTS, Campaign, CampaignIndex, Delivery, query_terms, day_fraction, estimated_ctr, pace_probability, run_auction
 from .catalog import Product, organic
 from .ledger import Ledger
 from .ratelimit import RateLimiter
@@ -226,6 +226,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         category = category or None
         org = organic(st.products, q, category)
         cands = st.index.candidates(q, category)
+        terms = query_terms(q)
         rand = [st.rng.random() for _ in cands]
         out = run_auction(cands, st.ledger.delivery, q, category, slots, now, rand)
         auction_id = str(uuid.uuid4())
@@ -272,6 +273,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         "bid_cents": w.campaign.max_bid_cents,
                         "pctr": round(w.pctr, 5),
                         "relevance": w.relevance,
+                        "match": "keyword" if any(not t.isdisjoint(w.campaign.keyword_words) for t in terms) else "category",
                         "score": round(w.score, 4),
                         "next_score": round(w.next_score, 4),
                         "price_cents": w.price_cents,

@@ -91,9 +91,19 @@ class Outcome:
     losers: list[Loser] = field(default_factory=list)
 
 
-def relevance(c: Campaign, query_words: set[str], category: str | None) -> float:
-    if not query_words.isdisjoint(c.keyword_words):
-        return KEYWORD_RELEVANCE
+def query_terms(text: str) -> list[set[str]]:
+    """One set per word the shopper typed (the word and its plural fold)."""
+    return [words(t) for t in _WORD.findall(text.lower())]
+
+
+def relevance(c: Campaign, terms: list[set[str]], category: str | None) -> float:
+    """Share of the shopper's words that the campaign's keywords cover, times KEYWORD_RELEVANCE.
+    'running shoes' gives 1.0 to a 'trail running shoes' campaign and 0.5 to 'recovery sandals, running'.
+    A category-only match counts CATEGORY_RELEVANCE."""
+    if terms:
+        hit = sum(1 for t in terms if not t.isdisjoint(c.keyword_words))
+        if hit:
+            return round(KEYWORD_RELEVANCE * hit / len(terms), 4)
     if category and category in c.categories:
         return CATEGORY_RELEVANCE
     return 0.0
@@ -168,7 +178,7 @@ def run_auction(
     `rand` gives the pacing coin flips (one value in [0, 1) per campaign, in input order, or one
     value for all). It is passed in so tests and replays are deterministic.
     """
-    q = words(query)
+    terms = query_terms(query)
     out = Outcome()
     cands: list[Candidate] = []
     exclude_products = exclude_products or set()
@@ -176,7 +186,7 @@ def run_auction(
         if not c.active:
             out.losers.append(Loser(c.id, "inactive"))
             continue
-        rel = relevance(c, q, category)
+        rel = relevance(c, terms, category)
         if rel == 0.0 or c.product_id in exclude_products:
             out.losers.append(Loser(c.id, "no_match"))
             continue
