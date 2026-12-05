@@ -70,6 +70,23 @@ These are tested: property tests on random click sequences, and integration test
   the service reported exactly. Then it sends SIGTERM and checks that every accepted event reached Postgres.
   Results are uploaded as a build artifact.
 
+## Numbers (CI stability run [47555752596](https://github.com/abeni-al7/shelfspace/actions/runs/47555752596), 5 Dec 2026)
+
+One uvicorn process and Postgres 17 on a GitHub-hosted runner, with the Python load generator on the same machine
+(so the HTTP latencies include the generator's own CPU use; they are an upper bound, not the service alone).
+
+| What | Result |
+|---|---|
+| Auction + organic ranking in process, 42 campaigns | p50 32 µs, p99 60 µs |
+| Same, 2,000 campaigns (index lookup) | p50 0.32 ms, p99 1.06 ms |
+| HTTP, 40 virtual shoppers for 60 s | about 890 requests/s, 0 errors, search p50 24 ms, p99 218 ms |
+| Campaigns charged over budget | 0 |
+| Events and charged cents in Postgres vs reported by the service | 31,297 = 31,297 and 31,780¢ = 31,780¢ |
+| Duplicate clicks sent (same event id) | 499, none charged |
+| Events in Postgres after SIGTERM | all 31,297 |
+
+The demo instance on Render's free plan is much smaller (a fraction of one CPU), so expect it to be slower.
+
 ## Run it
 
 ```bash
